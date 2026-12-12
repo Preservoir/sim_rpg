@@ -19,26 +19,6 @@ function sim_rpg.jobs.stop(self)
 	sim_rpg.visual.set_action(self, "stand")
 end
 
--- Приёмники прибытия: nav.step по достижении точки вызывает
--- sim_rpg.visual[<arrive_action>](self, arrive_pos).
--- Пока живём здесь; на ревизии visual.lua переедут к анимациям.
-
-function sim_rpg.visual.sleep_in(self, pos)
-	sim_rpg.visual.lay(self, pos)
-	self.lay_until = nil  -- таймер «полежал 15 сек» отключён: лежит, пока не разбудят
-end
-
-function sim_rpg.visual.work_in(self, pos)
-	self.action = "work"
-	-- кадры «рубящего» взмаха стоковой модели — универсальная иллюзия труда;
-	-- отдельная анимация «работы» появится в ревизии visual.lua
-	self.object:set_animation({ x = 189, y = 198 }, 30)
-end
-
-function sim_rpg.visual.stand_in(self, pos)
-	sim_rpg.visual.set_action(self, "stand")
-end
-
 -- Запуск команды. Проверку чанка сняли: игрок командует явно,
 -- значит имеет право послать NPC в любую точку — механика «домашнего
 -- чанка» остаётся только в nav.lua как справочная, команды её не читают.
