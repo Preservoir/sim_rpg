@@ -18,7 +18,7 @@ Mod for Luanti featuring customizable NPCs running peaceful household
 ## 3. Detailed documentation
 Name and conception of this mod inspired by two famous programs. One has "sim" in its name form v.1 to v.4. Another one is for making "rpg".  
 Main idea is to simulate peaceful householding life in Luanti worlds. I've studied thousands of mods and found nothing close, as of today (Dec.2026). What I have tried, either don't work at all, or operate totally out of my (Player's) control. So I had to build all by myself.  
-NPCs tend to "live" inside one chunk unless resettled by player's direct commands. To learn what is "chunk" (officially "mapchunk"), please refer to Luanti guides https://docs.luanti.org/for-engine-devs/basic-data-structures/).  
+NPCs tend to "live" inside one mapblock unless resettled by player's direct commands. To learn what is "mapblock" (officially) or conventional synonym "chunk", please refer to Luanti guides https://docs.luanti.org/for-engine-devs/basic-data-structures/).  
 Item 'egg_npc' added in game. Texture 'egg_npc.png' initially AI generated, resized, recolored by myself.  
 Item 'scepter' added in game. Texture 'scepter.png' painted by myself.  
 FIXME 1 formspec added in game. Exact buttons and commands are subject to regular modification.  
