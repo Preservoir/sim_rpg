@@ -13,7 +13,7 @@ Mod for Luanti featuring customizable NPCs running peaceful household
 
 ## 2. Disclaimers
 2.1. Release 0.2 comes with no guarantee of compatibility or stability. Tested only on PC / Windows / Luanti 5.18.1 portable / Minetest Game / no side mods.  
-2.2. Yes I'm vibecoder. Marked as 100% coded by AI. Actually <100% but without modern LLM this mod could never be released. Yet, please appreciate my contribution, too: understanding Lua, understanding Luantin modding, understanding and using LLM, understanding and using Git, understanding and applying legal (licensing) realm. MANY hours of debugging. Writing this manual manually, all in all :)  
+2.2. Yes I'm vibecoder. Marked as 100% coded by AI. Actually <100% but without modern LLM this mod could never be released. Yet, please appreciate my contribution, too: understanding Lua, understanding Luanti modding, understanding and using LLM, understanding and using Git, understanding and applying legal (licensing) realm. MANY hours of debugging. Writing this manual manually, all in all :)  
    
 ## 3. Detailed documentation
 Name and conception of this mod inspired by two famous programs. One has "sim" in its name form v.1 to v.4. Another one is for making "rpg".  
