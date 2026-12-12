@@ -1,11 +1,13 @@
 -- sim_rpg/src/simsnpc.lua
 -- Реестр всех NPC. Хранится в mod storage.
--- chunk_key = чанк, где NPC создан ("домашний" чанк). Транспортный слой
+-- block_key = чанк, где NPC создан ("домашний" чанк). Транспортный слой
 -- (nav/actions) позже ограничит перемещение этим чанком без явной команды.
 
 sim_rpg.simsnpc = {
-	by_id = {},   -- id -> { name, chunk_key }
+	by_id = {},   -- id -> { name, block_key }
 }
+
+local S = sim_rpg.simsnpc
 
 local storage = core.get_mod_storage()
 
@@ -15,7 +17,7 @@ local FIRST_NAMES = {
 	"Felix", "Greta", "Igor", "Nina", "Oleg",
 }
 
-function sim_rpg.simsnpc.chunk_key(pos)
+function S.block_key(pos)
 	return ("%d_%d_%d"):format(
 		math.floor(pos.x / 16),
 		math.floor(pos.y / 16),
@@ -23,39 +25,58 @@ function sim_rpg.simsnpc.chunk_key(pos)
 	)
 end
 
-function sim_rpg.simsnpc.gen_id()
+function S.gen_id()
 	return tostring(core.get_us_time()) .. math.random(1000, 9999)
 end
 
-function sim_rpg.simsnpc.random_name()
+function S.random_name()
 	return FIRST_NAMES[math.random(#FIRST_NAMES)]
 end
 
 -- Регистрация нового NPC. Всегда успешна: ограничений на количество нет.
-function sim_rpg.simsnpc.register(pos, name)
-	local id = sim_rpg.simsnpc.gen_id()
-	sim_rpg.simsnpc.by_id[id] = {
-		name      = name,
-		chunk_key = sim_rpg.simsnpc.chunk_key(pos),
+function S.register(pos, name)
+	local id = S.gen_id()
+	S.by_id[id] = {
+		name      = name or S.random_name(),
+		block_key = S.block_key(pos),
 	}
-	sim_rpg.simsnpc.save()
+	S.save()
 	return id
 end
 
-function sim_rpg.simsnpc.get(id)
-	return sim_rpg.simsnpc.by_id[id]
+function S.get(id)
+	return S.by_id[id]
 end
 
-function sim_rpg.simsnpc.save()
-	storage:set_string("npcs", core.write_json(sim_rpg.simsnpc.by_id))
+-- Rename an NPC and persist. Returns false if id is unknown.
+function S.set_name(id, name)
+	local rec = S.by_id[id]
+	if not rec then return false end
+	rec.name = name
+	S.save()
+	return true
 end
 
-function sim_rpg.simsnpc.load()
+-- Resettle an NPC into the block of `pos` and persist.
+-- Returns false if id is unknown.
+function S.set_block(id, pos)
+	local rec = S.by_id[id]
+	if not rec then return false end
+	rec.block_key = S.block_key(pos)
+	S.save()
+	return true
+end
+
+function S.save()
+	storage:set_string("npcs", core.write_json(S.by_id))
+end
+
+function S.load()
 	local raw = storage:get_string("npcs")
 	if raw == "" then return end
 	local data = core.parse_json(raw)
 	if type(data) ~= "table" then return end
-	sim_rpg.simsnpc.by_id = data
+	S.by_id = data
 end
 
-sim_rpg.simsnpc.load()
+S.load()
