@@ -1,7 +1,7 @@
 -- sim_rpg/src/jobs.lua
 -- Команды NPC. Универсальная механика: дойти до точки (по прямой) ->
--- играть заданную анимацию бесконечно, пока не придёт новая команда.
--- POI-поиска больше нет: точку и действие выбирает игрок.
+-- играть заданную анимацию бесконечно, до новой команды.
+-- Точку и действие выбирает игрок; POI-поиска больше нет.
 
 sim_rpg.jobs = {}
 
@@ -12,6 +12,8 @@ local ARRIVE = {
 	stand = "stand_in",
 }
 
+local WALK_SPEED = 2.0  -- блоков в секунду; эталонная скорость NPC
+
 function sim_rpg.jobs.stop(self)
 	self.target_pos = nil
 	self.arrive_action = nil
@@ -19,9 +21,6 @@ function sim_rpg.jobs.stop(self)
 	sim_rpg.visual.set_action(self, "stand")
 end
 
--- Запуск команды. Проверку чанка сняли: игрок командует явно,
--- значит имеет право послать NPC в любую точку — механика «домашнего
--- чанка» остаётся только в nav.lua как справочная, команды её не читают.
 function sim_rpg.jobs.execute(self, cmd, pos)
 	if cmd == "stop" then
 		sim_rpg.jobs.stop(self)
@@ -37,9 +36,15 @@ function sim_rpg.jobs.execute(self, cmd, pos)
 		return true
 	end
 
+	-- КЛЮЧЕВАЯ строка: скорость обязана быть задана до старта.
+	-- Раньше execute ставил target_pos напрямую, минуя nav.start_goto,
+	-- и NPC шёл со скоростью по умолчанию из entity.lua (~0.2 м/с).
+	self.move_speed = WALK_SPEED
 	self.target_pos = pos
 	self.arrive_pos = pos
 	self.arrive_action = arrive
+	self.nav_last_pos = nil
+	self.stuck_time = nil
 	sim_rpg.visual.set_action(self, "walk")
 	return true
 end
