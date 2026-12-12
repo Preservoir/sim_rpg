@@ -6,7 +6,6 @@ local modpath = core.get_modpath("sim_rpg")
 
 dofile(modpath .. "/src/simsnpc.lua")
 dofile(modpath .. "/src/physics.lua")
-dofile(modpath .. "/src/poi.lua")
 dofile(modpath .. "/src/nav.lua")
 dofile(modpath .. "/src/visual.lua")
 dofile(modpath .. "/src/jobs.lua")
