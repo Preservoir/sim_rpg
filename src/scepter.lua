@@ -24,12 +24,20 @@ local ACTIONS = {
 local ACTION_LABELS = {}
 for i, a in ipairs(ACTIONS) do ACTION_LABELS[i] = a.label end
 
--- Смещения внутри чанка: 0..15 от угла чанка
-local OFFSETS = {}
-for i = 0, CHUNK - 1 do OFFSETS[i + 1] = tostring(i) end
-
 function sim_rpg.scepter.show_menu(player, self)
 	local record = sim_rpg.simsnpc.get(self.id)
+
+	-- угол чанка NPC на момент отрисовки меню
+	local pos = self.object:get_pos()
+	local cx = CHUNK * math.floor(pos.x / CHUNK)
+	local cz = CHUNK * math.floor(pos.z / CHUNK)
+
+	-- списки X и Z: мировые координаты текущего чанка, угол..угол+15
+	local xs, zs = {}, {}
+	for i = 0, CHUNK - 1 do
+		xs[i + 1] = string.format("%d", cx + i)
+		zs[i + 1] = string.format("%d", cz + i)
+	end
 
 	local fs = "size[12,4]"
 	fs = fs .. ("label[0.3,0.3;NPC: %s — команда]")
@@ -38,10 +46,10 @@ function sim_rpg.scepter.show_menu(player, self)
 	-- главная строка: действие + X + Z, всё в один ряд
 	fs = fs .. "label[0.3,0.9;Действие]"
 	fs = fs .. "dropdown[0.3,1.2;3,0.8;action;" .. table.concat(ACTION_LABELS, ",") .. ";1]"
-	fs = fs .. "label[3.8,0.9;X чанка]"
-	fs = fs .. "dropdown[3.8,1.2;3,0.8;offset_x;" .. table.concat(OFFSETS, ",") .. ";1]"
-	fs = fs .. "label[7.3,0.9;Z чанка]"
-	fs = fs .. "dropdown[7.3,1.2;3,0.8;offset_z;" .. table.concat(OFFSETS, ",") .. ";1]"
+	fs = fs .. "label[3.8,0.9;X мира]"
+	fs = fs .. "dropdown[3.8,1.2;3,0.8;offset_x;" .. table.concat(xs, ",") .. ";1]"
+	fs = fs .. "label[7.3,0.9;Z мира]"
+	fs = fs .. "dropdown[7.3,1.2;3,0.8;offset_z;" .. table.concat(zs, ",") .. ";1]"
 
 	-- разделитель: тонкий бокс во всю ширину
 	fs = fs .. "box[0.3,2.4;11.4,0.05;#808080]"
@@ -83,20 +91,18 @@ core.register_on_player_receive_fields(function(player, formname, fields)
 		end
 		if not cmd then return true end
 
+		-- числа из dropdown — уже готовые мировые координаты
 		local ox = tonumber(fields.offset_x)
 		local oz = tonumber(fields.offset_z)
 		if not ox or not oz then return true end
 
-		-- угол чанка считаем сейчас, а не при отрисовке меню
+		-- цель ровно та, что была на экране: пересчёта угла больше нет
 		local pos = entity.object:get_pos()
-		local cx = CHUNK * math.floor(pos.x / CHUNK)
-		local cz = CHUNK * math.floor(pos.z / CHUNK)
-
-		local target = vector.new(cx + ox, pos.y, cz + oz)
+		local target = vector.new(ox, pos.y, oz)
 
 		core.chat_send_player(player:get_player_name(),
 			("[sim_rpg] %s: %s -> (%d, %d)")
-				:format(sim_rpg.simsnpc.get(entity.id).name, cmd, target.x, target.z))
+				:format(sim_rpg.simsnpc.get(entity.id).name, cmd, ox, oz))
 
 		sim_rpg.jobs.execute(entity, cmd, target)
 		return true
