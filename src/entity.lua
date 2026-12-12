@@ -53,7 +53,6 @@ core.register_entity("sim_rpg:npc", {
 	end,
 
 		on_step = function(self, dtime, moveresult)
-print(dump(self.object:get_acceleration()))
 		sim_rpg.physics.step(self, dtime, moveresult)
 		sim_rpg.nav.step(self, dtime)
 
