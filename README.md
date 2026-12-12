@@ -2,7 +2,7 @@
 Mod for Luanti featuring customizable NPCs running peaceful household
 
 ## 1. Quick impatient start.
-1.1. Install mod.
+1.1. Install mod.  
 1.2. Activate mod in main game menu for one world.  
 1.3. Run world in Creative mode.  
 1.3. Make sure you have privs. Type in game chat: /grantme all  
