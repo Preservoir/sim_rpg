@@ -23,8 +23,8 @@ function sim_rpg.nav.can_go_to(npc_id, target_pos)
 	local record = sim_rpg.simsnpc.get(npc_id)
 	if not record then return false end
 
-	local home_key = record.chunk_key
-	local target_key = sim_rpg.nav.chunk_key(target_pos)
+	local home_key = record.block_key
+	local target_key = sim_rpg.nav.block_key(target_pos)
 
 	return home_key == target_key
 end
