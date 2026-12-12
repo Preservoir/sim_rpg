@@ -9,6 +9,8 @@ local CHUNK_SIZE = 16
 
 local JUMP_SPEED = 5.0  -- хватает на подъём чуть выше полного блока
 
+local DEBUG = false  -- ВЫКЛЮЧИТЬ (false) после отладки скорости!
+
 function sim_rpg.nav.chunk_key(pos)
 	return ("%d_%d_%d"):format(
 		math.floor(pos.x / CHUNK_SIZE),
@@ -39,6 +41,7 @@ function sim_rpg.nav.start_goto(self, target_pos, speed)
 	self.action = "walk"
 	self.nav_last_pos = nil
 	self.stuck_time = nil
+	self.dbg_time = nil
 	return true
 end
 
@@ -48,9 +51,7 @@ function sim_rpg.nav.step(self, dtime)
 
 	local pos = self.object:get_pos()
 
-	-- Дистанция только по горизонтали: Y у цели и у NPC почти никогда
-	-- не совпадает (снег, пригорки), а вертикально мы не навигируем.
-	-- Без этого NPC, стоя на цели, вечно «шёл бы» из-за разницы высот.
+	-- Дистанция только по горизонтали: вертикально мы не навигируем.
 	local diff = vector.subtract(self.target_pos, pos)
 	diff.y = 0
 	local dist = vector.length(diff)
@@ -63,6 +64,7 @@ function sim_rpg.nav.step(self, dtime)
 
 		self.nav_last_pos = nil
 		self.stuck_time = nil
+		self.dbg_time = nil
 
 		local after = self.arrive_action
 		local at = self.arrive_pos
@@ -78,15 +80,19 @@ function sim_rpg.nav.step(self, dtime)
 	end
 
 	local dir = vector.normalize(diff)
+
+	-- Разворот лицом по ходу движения: модель смотрит туда, куда
+	-- указывает (−sin yaw, cos yaw), отсюда знак перед dir.x
+	self.object:set_yaw(math.atan2(-dir.x, dir.z))
+
 	local vel = self.object:get_velocity()
 
-	-- ВАЖНО: set_velocity ждёт метры в СЕКУНДУ. Раньше сюда попадал
-	-- путь за кадр (speed * dtime) — отсюда черепаший шаг.
+	-- ВАЖНО: set_velocity ждёт метры в СЕКУНДУ, не путь за кадр.
 	vel.x = dir.x * self.move_speed
 	vel.z = dir.z * self.move_speed
 
-	-- Автоподъём: если за кадр NPC почти не сдвинулся, хотя скорость
-	-- задана — упёрся в ступеньку/снег. Копим «застревание» и толкаемся.
+	-- Автоподъём: почти не сдвинулись при заданной скорости —
+	-- упёрлись в ступеньку/снег. Копим «застревание», толкаемся.
 	local last = self.nav_last_pos
 	if last then
 		local moved = vector.distance(
@@ -100,6 +106,20 @@ function sim_rpg.nav.step(self, dtime)
 			end
 		else
 			self.stuck_time = nil
+		end
+
+		if DEBUG then
+			self.dbg_time = (self.dbg_time or 0) + dtime
+			if self.dbg_time > 0.5 then
+				self.dbg_time = 0
+				local feet = core.get_node(vector.round(
+					vector.new(pos.x, pos.y + 0.1, pos.z))).name
+				local body = core.get_node(vector.round(
+					vector.new(pos.x, pos.y + 1.0, pos.z))).name
+				core.chat_send_all(string.format(
+					"[DBG] speed=%.2f  за кадр %.3f (норма %.3f)  ноги=%s корпус=%s",
+					self.move_speed, moved, self.move_speed * dtime, feet, body))
+			end
 		end
 	end
 	self.nav_last_pos = vector.copy(pos)
