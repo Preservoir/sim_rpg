@@ -1,8 +1,10 @@
 -- sim_rpg/src/scepter.lua
--- Скипетр управления NPC: регистрация предмета и formspec-меню.
--- Вся механика — в jobs.lua (команды) и showchunk.lua (границы чанка).
+-- Скипетр: регистрация предмета + formspec-меню команд.
+-- Механики здесь нет: команды исполняет jobs, каркас рисует showchunk.
 
 sim_rpg.scepter = {}
+
+local CHUNK = 16  -- согласовано с showchunk.lua и nav.lua
 
 core.register_tool("sim_rpg:sim_scepter", {
 	description     = "Scepter of Command",
@@ -12,27 +14,43 @@ core.register_tool("sim_rpg:sim_scepter", {
 	-- без tool_capabilities: скипетр не бьёт, только управляет
 })
 
+-- Действия меню: подпись для игрока + код команды
+local ACTIONS = {
+	{ label = "Спать",    cmd = "sleep" },
+	{ label = "Работать", cmd = "work"  },
+	{ label = "Стоять",   cmd = "stand" },
+}
+
+local ACTION_LABELS = {}
+for i, a in ipairs(ACTIONS) do ACTION_LABELS[i] = a.label end
+
+-- Смещения внутри чанка: 0..15 от угла чанка
+local OFFSETS = {}
+for i = 0, CHUNK - 1 do OFFSETS[i + 1] = tostring(i) end
+
 function sim_rpg.scepter.show_menu(player, self)
-	local npc_pos = self.object:get_pos()
-	local beds = sim_rpg.poi.find_in_chunk(npc_pos)
 	local record = sim_rpg.simsnpc.get(self.id)
 
-	local fs = ("size[10,%.1f]"):format(1.6 + math.max(#beds, 1) * 0.9)
-	fs = fs .. ("label[0.3,0.3;NPC: %s — выбор команды]")
+	local fs = "size[12,4]"
+	fs = fs .. ("label[0.3,0.3;NPC: %s — команда]")
 		:format(record and record.name or "?")
 
-	if #beds == 0 then
-		fs = fs .. "label[0.5,1.1;В этом чанке кроватей нет]"
-	else
-		for i, bed in ipairs(beds) do
-			local btn = ("sleep_%d_%d_%d_%d"):format(self.id, bed.x, bed.y, bed.z)
-			local lab = ("Спать (%d, %d, %d)"):format(bed.x, bed.y, bed.z)
-			fs = fs .. ("button[0.5,%.1f;4.5,0.8;%s;%s]"):format(0.8 + i * 0.9, btn, lab)
-		end
-	end
+	-- главная строка: действие + X + Z, всё в один ряд
+	fs = fs .. "label[0.3,0.9;Действие]"
+	fs = fs .. "dropdown[0.3,1.2;3,0.8;action;" .. table.concat(ACTION_LABELS, ",") .. ";1]"
+	fs = fs .. "label[3.8,0.9;X чанка]"
+	fs = fs .. "dropdown[3.8,1.2;3,0.8;offset_x;" .. table.concat(OFFSETS, ",") .. ";1]"
+	fs = fs .. "label[7.3,0.9;Z чанка]"
+	fs = fs .. "dropdown[7.3,1.2;3,0.8;offset_z;" .. table.concat(OFFSETS, ",") .. ";1]"
 
-	fs = fs .. "button[5.5,0.8;4,0.8;chunk;Показать чанк]"
+	-- разделитель: тонкий бокс во всю ширину
+	fs = fs .. "box[0.3,2.4;11.4,0.05;#808080]"
 
+	-- нижняя строка: чанк слева, пустое место в центре, выполнение справа
+	fs = fs .. "button[0.3,2.8;3,0.8;chunk;Показать чанк]"
+	fs = fs .. "button[8.7,2.8;3,0.8;execute;Выполнить]"
+
+	-- запоминаем, чьё меню открыто
 	player:get_meta():set_string("sim_rpg_menu_npc", tostring(self.id))
 
 	core.show_formspec(player:get_player_name(), "sim_rpg:scepter_menu", fs)
@@ -41,32 +59,48 @@ end
 core.register_on_player_receive_fields(function(player, formname, fields)
 	if formname ~= "sim_rpg:scepter_menu" then return false end
 
+	local id = player:get_meta():get_string("sim_rpg_menu_npc")
+
 	if fields.chunk then
-		local id = player:get_meta():get_string("sim_rpg_menu_npc")
 		local entity = sim_rpg.actors[id]
 		local center = entity and entity.object:get_pos() or player:get_pos()
 		sim_rpg.showchunk.show(player, center)
 		return true
 	end
 
-	for name in pairs(fields) do
-		if name:sub(1, 6) == "sleep_" then
-			local id, x, y, z = name:match("^sleep_(%S+)_(%S+)_(%S+)_(%S+)$")
-			if id then
-				local entity = sim_rpg.actors[id]
-				if not entity then
-					core.chat_send_player(player:get_player_name(),
-						"[sim_rpg] NPC сейчас выгружен — чанк далеко.")
-					return true
-				end
-				local bed_pos = vector.new(tonumber(x), tonumber(y), tonumber(z))
-				core.chat_send_player(player:get_player_name(),
-					("[sim_rpg] %s идёт спать: (%d, %d, %d)")
-						:format(sim_rpg.simsnpc.get(entity.id).name, bed_pos.x, bed_pos.y, bed_pos.z))
-				sim_rpg.jobs.sleep(entity, bed_pos)
-			end
+	if fields.execute then
+		local entity = sim_rpg.actors[id]
+		if not entity then
+			core.chat_send_player(player:get_player_name(),
+				"[sim_rpg] NPC сейчас выгружен — чанк далеко.")
 			return true
 		end
+
+		-- подпись действия -> код команды
+		local cmd
+		for _, a in ipairs(ACTIONS) do
+			if fields.action == a.label then cmd = a.cmd end
+		end
+		if not cmd then return true end
+
+		local ox = tonumber(fields.offset_x)
+		local oz = tonumber(fields.offset_z)
+		if not ox or not oz then return true end
+
+		-- угол чанка считаем сейчас, а не при отрисовке меню
+		local pos = entity.object:get_pos()
+		local cx = CHUNK * math.floor(pos.x / CHUNK)
+		local cz = CHUNK * math.floor(pos.z / CHUNK)
+
+		local target = vector.new(cx + ox, pos.y, cz + oz)
+
+		core.chat_send_player(player:get_player_name(),
+			("[sim_rpg] %s: %s -> (%d, %d)")
+				:format(sim_rpg.simsnpc.get(entity.id).name, cmd, target.x, target.z))
+
+		sim_rpg.jobs.execute(entity, cmd, target)
+		return true
 	end
+
 	return false
 end)
