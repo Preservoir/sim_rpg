@@ -22,12 +22,27 @@ function sim_rpg.visual.set_action(self, action)
 	end
 end
 
--- Прибытие = играть анимацию бесконечно, до новой команды.
--- Таймер «полежал 15 сек — встал» отменён: lay_until больше не ставится,
--- entity.lua увидит nil и не потревожит спящего.
-
+-- Укладывание. Кровать не «запрыгивается», а занимается телепортом —
+-- как у игрока: подошёл к кровати и оказался лежащим сверху. Если клетка
+-- цели занята (матрас), NPC ставится на ярус выше и гравитация мягко
+-- опускает его на поверхность. На пустой земле просто ложится на месте.
 function sim_rpg.visual.lay(self, pos)
-	self.object:set_pos(pos)
+	local cell = vector.new(
+		math.floor(pos.x), math.floor(pos.y + 0.5), math.floor(pos.z))
+	local def = core.registered_nodes[core.get_node(cell).name]
+
+	if def and def.walkable then
+		local up = core.registered_nodes[core.get_node(
+			vector.new(cell.x, cell.y + 1, cell.z)).name]
+		if not (up and up.walkable) then
+			self.object:set_pos(vector.new(pos.x, pos.y + 1, pos.z))
+		end
+		-- если и ярус выше занят (стена) — лежим там, где стоим
+	else
+		self.object:set_pos(pos)
+	end
+
+	self.object:set_velocity(vector.zero())
 	sim_rpg.visual.set_action(self, "lay")
 end
 
