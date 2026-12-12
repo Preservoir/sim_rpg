@@ -1,30 +1,23 @@
--- sim_rpg/src/physics.lua
--- Гравитация и посадка на землю.
--- Коллизии считает движок (entity physical=true), нам остаётся скорость.
--- Упрощено из mobkit (MIT), https://github.com/terminalstatic/mobkit
-
 sim_rpg.physics = {}
 
-local GRAVITY      = 9.8   -- как у игроков
-local TERMINAL_VEL = 40    -- предельная скорость падения
-local FRICTION     = 0.8   -- гашение горизонтального скольжения на земле
+local TERMINAL_VEL = 40    -- предельная скорость падения (как у игроков)
+local GROUND_FRICTION = 0.1  -- доля горизонтальной скорости, остающаяся за 1 секунду на земле
 
 function sim_rpg.physics.step(self, dtime, moveresult)
 	local vel = self.object:get_velocity()
 
-	-- гравитация
-	vel.y = vel.y - GRAVITY * dtime
+	-- Терминальная скорость падения. Гравитацию применяет движок,
+	-- мы только не даём вертикальной скорости уйти ниже предела.
 	if vel.y < -TERMINAL_VEL then
 		vel.y = -TERMINAL_VEL
 	end
 
-	-- на земле: гасим падение и скольжение
+	-- Гашение горизонтального скольжения на земле.
+	-- Формула с ^ dtime, чтобы торможение не зависело от частоты тиков.
 	if moveresult and moveresult.touching_ground then
-		if vel.y < 0 then
-			vel.y = 0
-		end
-		vel.x = vel.x * FRICTION
-		vel.z = vel.z * FRICTION
+		local damp = GROUND_FRICTION ^ dtime
+		vel.x = vel.x * damp
+		vel.z = vel.z * damp
 	end
 
 	self.object:set_velocity(vel)
