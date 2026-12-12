@@ -3,13 +3,13 @@ Mod for Luanti featuring customizable NPCs running peaceful household
 
 ## 1. Quick impatient start.
 1.1. Install mod.
-1.2. Activate mod in main game menu for one world.
-1.3. Run world in Creative mode.
-1.3. Make sure you have privs. Type in game chat: /grantme all
-1.4. Take "egg_npc" and "scepter" from recipe list.
-1.5. Egg -> right-click on anything.
-1.6. Scepter -> right-click on NPC.
-1.7. Have fun.
+1.2. Activate mod in main game menu for one world.  
+1.3. Run world in Creative mode.  
+1.3. Make sure you have privs. Type in game chat: /grantme all  
+1.4. Take "egg_npc" and "scepter" from recipe list.  
+1.5. Egg -> right-click on anything.  
+1.6. Scepter -> right-click on NPC.  
+1.7. Have fun.  
 
 ## 2. Disclaimers
 2.1. Release 0.2 comes with no guarantee of compatibility or stability. Tested only on PC / Windows / Luanti 5.18.1 portable / Minetest Game / no side mods.
